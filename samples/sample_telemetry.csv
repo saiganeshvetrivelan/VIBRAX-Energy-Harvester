@@ -1,0 +1,6 @@
+# Smart Vehicle Mechanical Energy Harvesting System - Measured CSV Replay Template
+# Sign convention: +I/+P = charging storage / sourcing into bus; -I/-P = discharging storage
+# Totals use conditioned outputs only. Empty cells = unavailable (N/A).
+# Replace these zero-baseline template rows with real measured hardware logs (data_origin=measured).
+seq,timestamp_ms,monotonic_s,data_source,data_origin,system_status,gap_detected,speed_kmh,rpm,distance_m,engine_state,teng_raw_peak_v,teng_raw_rms_v,teng_cond_v,teng_cond_a,teng_cond_power_w,teng_cond_energy_j,susp_raw_peak_v,susp_raw_rms_v,susp_cond_v,susp_cond_a,susp_cond_power_w,susp_cond_energy_j,eng_raw_peak_v,eng_raw_rms_v,eng_cond_v,eng_cond_a,eng_cond_power_w,eng_cond_energy_j,total_cond_power_w,total_cond_energy_j,supercap_v,supercap_a,supercap_c_f,supercap_stored_energy_j,battery_v,battery_a,battery_temp_c,battery_soc_pct,battery_soc_source,chassis_accel_ms2,chassis_amp_mm,chassis_freq_hz,chassis_intensity,susp_disp_mm,susp_vel_ms,susp_state,eng_accel_ms2,eng_freq_hz,eng_temp_c,eng_harv_disp_mm
+0,0,0.0,serial,measured,ok,False,0.0,0.0,0.0,off,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,10.0,0.0,0.0,0.0,0.0,,,0.0,0.0,0.0,none,0.0,0.0,neutral,0.0,0.0,0.0,0.0

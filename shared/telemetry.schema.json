@@ -1,0 +1,936 @@
+{
+  "$defs": {
+    "AlarmEvent": {
+      "properties": {
+        "id": {
+          "title": "Id",
+          "type": "string"
+        },
+        "timestamp_ms": {
+          "title": "Timestamp Ms",
+          "type": "number"
+        },
+        "severity": {
+          "enum": [
+            "info",
+            "warning",
+            "critical"
+          ],
+          "title": "Severity",
+          "type": "string"
+        },
+        "code": {
+          "enum": [
+            "overvoltage",
+            "overcurrent",
+            "high_temperature",
+            "sensor_loss",
+            "parse_error"
+          ],
+          "title": "Code",
+          "type": "string"
+        },
+        "channel": {
+          "enum": [
+            "teng",
+            "suspension",
+            "engine",
+            "supercap",
+            "battery",
+            "system"
+          ],
+          "title": "Channel",
+          "type": "string"
+        },
+        "message": {
+          "title": "Message",
+          "type": "string"
+        },
+        "value": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Value"
+        },
+        "threshold": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Threshold"
+        },
+        "unit": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Unit"
+        },
+        "threshold_validated": {
+          "default": false,
+          "title": "Threshold Validated",
+          "type": "boolean"
+        },
+        "active": {
+          "default": true,
+          "title": "Active",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "id",
+        "timestamp_ms",
+        "severity",
+        "code",
+        "channel",
+        "message"
+      ],
+      "title": "AlarmEvent",
+      "type": "object"
+    },
+    "BatteryTelemetry": {
+      "description": "Managed battery storage stage (isolated from supercap, not directly paralleled).",
+      "properties": {
+        "voltage_v": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Battery terminal voltage (V).",
+          "title": "Voltage V"
+        },
+        "current_a": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Battery current (A); + = charging, - = discharging.",
+          "title": "Current A"
+        },
+        "temperature_c": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Battery temperature (deg C).",
+          "title": "Temperature C"
+        },
+        "soc_pct": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "State of Charge (0-100%); null (N/A) unless BMS/estimator supplies it.",
+          "title": "Soc Pct"
+        },
+        "soc_source": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Identifies BMS or estimator providing SOC; null if unavailable.",
+          "title": "Soc Source"
+        },
+        "power_w": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Computed P = V * I (W); + = charging, - = discharging.",
+          "title": "Power W"
+        }
+      },
+      "title": "BatteryTelemetry",
+      "type": "object"
+    },
+    "ChassisKinematics": {
+      "properties": {
+        "acceleration_ms2": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Chassis acceleration (m/s^2).",
+          "title": "Acceleration Ms2"
+        },
+        "amplitude_mm": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Chassis vibration displacement amplitude (mm).",
+          "title": "Amplitude Mm"
+        },
+        "frequency_hz": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Dominant chassis frequency (Hz).",
+          "title": "Frequency Hz"
+        },
+        "intensity_label": {
+          "anyOf": [
+            {
+              "enum": [
+                "none",
+                "low",
+                "moderate",
+                "high",
+                "severe"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Qualitative vibration intensity band.",
+          "title": "Intensity Label"
+        }
+      },
+      "title": "ChassisKinematics",
+      "type": "object"
+    },
+    "ConditionedChannelMetrics": {
+      "description": "Post-protection, post-rectification, post-PMIC electrical output.",
+      "properties": {
+        "voltage_v": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Conditioned DC voltage (V).",
+          "title": "Voltage V"
+        },
+        "current_a": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Conditioned DC current (A); + = sourcing into storage.",
+          "title": "Current A"
+        },
+        "power_w": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Computed P = V * I (W); filled by calculations module.",
+          "title": "Power W"
+        },
+        "energy_j": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Accumulated E = sum(V * I * dt) (J); skips data gaps.",
+          "title": "Energy J"
+        },
+        "active": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "True if generator is actively producing measurable output.",
+          "title": "Active"
+        }
+      },
+      "title": "ConditionedChannelMetrics",
+      "type": "object"
+    },
+    "EngineKinematics": {
+      "properties": {
+        "acceleration_ms2": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Engine block vibration acceleration (m/s^2).",
+          "title": "Acceleration Ms2"
+        },
+        "frequency_hz": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Dominant engine excitation frequency (Hz).",
+          "title": "Frequency Hz"
+        },
+        "temperature_c": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Engine housing temperature (deg C).",
+          "title": "Temperature C"
+        },
+        "harvester_displacement_mm": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Spring-mass harvester relative displacement (mm).",
+          "title": "Harvester Displacement Mm"
+        }
+      },
+      "title": "EngineKinematics",
+      "type": "object"
+    },
+    "HarvesterTelemetry": {
+      "description": "Complete telemetry for one independent harvester channel.",
+      "properties": {
+        "id": {
+          "enum": [
+            "teng",
+            "suspension",
+            "engine"
+          ],
+          "title": "Id",
+          "type": "string"
+        },
+        "label": {
+          "title": "Label",
+          "type": "string"
+        },
+        "harvester_type": {
+          "title": "Harvester Type",
+          "type": "string"
+        },
+        "raw": {
+          "$ref": "#/$defs/RawHarvesterMetrics"
+        },
+        "conditioned": {
+          "$ref": "#/$defs/ConditionedChannelMetrics"
+        },
+        "sensor_ok": {
+          "default": true,
+          "description": "False when channel data is missing or timed out.",
+          "title": "Sensor Ok",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "id",
+        "label",
+        "harvester_type"
+      ],
+      "title": "HarvesterTelemetry",
+      "type": "object"
+    },
+    "HarvestersGroup": {
+      "properties": {
+        "teng": {
+          "$ref": "#/$defs/HarvesterTelemetry"
+        },
+        "suspension": {
+          "$ref": "#/$defs/HarvesterTelemetry"
+        },
+        "engine": {
+          "$ref": "#/$defs/HarvesterTelemetry"
+        }
+      },
+      "required": [
+        "teng",
+        "suspension",
+        "engine"
+      ],
+      "title": "HarvestersGroup",
+      "type": "object"
+    },
+    "MechanicalGroup": {
+      "properties": {
+        "chassis": {
+          "$ref": "#/$defs/ChassisKinematics"
+        },
+        "suspension": {
+          "$ref": "#/$defs/SuspensionKinematics"
+        },
+        "engine": {
+          "$ref": "#/$defs/EngineKinematics"
+        }
+      },
+      "title": "MechanicalGroup",
+      "type": "object"
+    },
+    "RawHarvesterMetrics": {
+      "description": "Pre-conditioning electrical output directly from the harvester element.",
+      "properties": {
+        "peak_voltage_v": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Peak |V| in current block (V).",
+          "title": "Peak Voltage V"
+        },
+        "rms_voltage_v": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "RMS voltage in current block (V).",
+          "title": "Rms Voltage V"
+        },
+        "peak_current_a": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Peak |I| if measured (A).",
+          "title": "Peak Current A"
+        },
+        "waveform": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/WaveformBlock"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Raw voltage waveform block."
+        }
+      },
+      "title": "RawHarvesterMetrics",
+      "type": "object"
+    },
+    "SignConventionMeta": {
+      "properties": {
+        "current_positive": {
+          "default": "Charging storage / sourcing power into conditioning bus",
+          "title": "Current Positive",
+          "type": "string"
+        },
+        "current_negative": {
+          "default": "Discharging storage",
+          "title": "Current Negative",
+          "type": "string"
+        },
+        "totals_basis": {
+          "default": "Conditioned outputs only (never raw generator outputs)",
+          "title": "Totals Basis",
+          "type": "string"
+        },
+        "missing_value_encoding": {
+          "default": "null (displayed as N/A when live hardware omits a field)",
+          "title": "Missing Value Encoding",
+          "type": "string"
+        }
+      },
+      "title": "SignConventionMeta",
+      "type": "object"
+    },
+    "StorageGroup": {
+      "properties": {
+        "supercapacitor": {
+          "$ref": "#/$defs/SupercapacitorTelemetry"
+        },
+        "battery": {
+          "$ref": "#/$defs/BatteryTelemetry"
+        }
+      },
+      "required": [
+        "supercapacitor",
+        "battery"
+      ],
+      "title": "StorageGroup",
+      "type": "object"
+    },
+    "SupercapacitorTelemetry": {
+      "description": "Managed supercapacitor storage stage.",
+      "properties": {
+        "voltage_v": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Supercapacitor voltage (V).",
+          "title": "Voltage V"
+        },
+        "current_a": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Supercap current (A); + = charging, - = discharging.",
+          "title": "Current A"
+        },
+        "capacitance_f": {
+          "description": "Configured capacitance C (F).",
+          "exclusiveMinimum": 0,
+          "title": "Capacitance F",
+          "type": "number"
+        },
+        "stored_energy_j": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Computed E = 0.5 * C * V^2 (J).",
+          "title": "Stored Energy J"
+        },
+        "power_w": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Computed P = V * I (W); + = charging, - = discharging.",
+          "title": "Power W"
+        }
+      },
+      "required": [
+        "capacitance_f"
+      ],
+      "title": "SupercapacitorTelemetry",
+      "type": "object"
+    },
+    "SuspensionKinematics": {
+      "properties": {
+        "displacement_mm": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Relative suspension displacement (mm).",
+          "title": "Displacement Mm"
+        },
+        "velocity_ms": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Relative suspension velocity (m/s).",
+          "title": "Velocity Ms"
+        },
+        "state": {
+          "default": "unknown",
+          "description": "Compression / rebound / neutral.",
+          "enum": [
+            "compression",
+            "rebound",
+            "neutral",
+            "unknown"
+          ],
+          "title": "State",
+          "type": "string"
+        }
+      },
+      "title": "SuspensionKinematics",
+      "type": "object"
+    },
+    "TotalsGroup": {
+      "description": "Aggregate conditioned outputs ONLY (never sums raw generator outputs).",
+      "properties": {
+        "conditioned_power_w": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Sum of the three conditioned channel powers (W).",
+          "title": "Conditioned Power W"
+        },
+        "conditioned_energy_j": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Sum of the three conditioned channel accumulated energies (J).",
+          "title": "Conditioned Energy J"
+        },
+        "power_basis": {
+          "const": "conditioned_only",
+          "default": "conditioned_only",
+          "title": "Power Basis",
+          "type": "string"
+        }
+      },
+      "title": "TotalsGroup",
+      "type": "object"
+    },
+    "VehicleTelemetry": {
+      "properties": {
+        "speed_kmh": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Vehicle road speed (km/h).",
+          "title": "Speed Kmh"
+        },
+        "rpm": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Engine speed (RPM).",
+          "title": "Rpm"
+        },
+        "distance_m": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Accumulated trip distance (m).",
+          "title": "Distance M"
+        },
+        "engine_state": {
+          "default": "unknown",
+          "description": "Engine operating state.",
+          "enum": [
+            "off",
+            "idle",
+            "running",
+            "unknown"
+          ],
+          "title": "Engine State",
+          "type": "string"
+        }
+      },
+      "title": "VehicleTelemetry",
+      "type": "object"
+    },
+    "WaveformBlock": {
+      "description": "Timestamped high-rate sample block preserving short pulses (e.g. DIV-TENG).",
+      "properties": {
+        "t0_ms": {
+          "description": "Unix epoch timestamp of the first sample (ms).",
+          "title": "T0 Ms",
+          "type": "number"
+        },
+        "sample_rate_hz": {
+          "description": "Sampling frequency of samples (Hz).",
+          "exclusiveMinimum": 0,
+          "title": "Sample Rate Hz",
+          "type": "number"
+        },
+        "unit": {
+          "default": "V",
+          "description": "Physical unit of samples.",
+          "enum": [
+            "V",
+            "A",
+            "m/s2",
+            "mm"
+          ],
+          "title": "Unit",
+          "type": "string"
+        },
+        "kind": {
+          "default": "raw",
+          "description": "Raw or conditioned signal.",
+          "enum": [
+            "raw",
+            "conditioned"
+          ],
+          "title": "Kind",
+          "type": "string"
+        },
+        "samples": {
+          "description": "Ordered waveform samples.",
+          "items": {
+            "type": "number"
+          },
+          "title": "Samples",
+          "type": "array"
+        }
+      },
+      "required": [
+        "t0_ms",
+        "sample_rate_hz"
+      ],
+      "title": "WaveformBlock",
+      "type": "object"
+    }
+  },
+  "description": "Top-level telemetry message streamed over WebSocket / stored as NDJSON.",
+  "properties": {
+    "schema_version": {
+      "default": "1.1.0",
+      "title": "Schema Version",
+      "type": "string"
+    },
+    "seq": {
+      "description": "Monotonic sequence counter.",
+      "minimum": 0,
+      "title": "Seq",
+      "type": "integer"
+    },
+    "timestamp_ms": {
+      "description": "Unix epoch timestamp of frame (ms).",
+      "title": "Timestamp Ms",
+      "type": "number"
+    },
+    "monotonic_s": {
+      "description": "Monotonic elapsed timestamp for dt integration (s).",
+      "title": "Monotonic S",
+      "type": "number"
+    },
+    "data_source": {
+      "enum": [
+        "serial",
+        "csv_replay",
+        "simulation"
+      ],
+      "title": "Data Source",
+      "type": "string"
+    },
+    "data_origin": {
+      "enum": [
+        "standby_zero",
+        "measured",
+        "replayed_measured",
+        "simulated"
+      ],
+      "title": "Data Origin",
+      "type": "string"
+    },
+    "connected": {
+      "default": false,
+      "description": "True when active hardware/replay source is connected.",
+      "title": "Connected",
+      "type": "boolean"
+    },
+    "running": {
+      "default": true,
+      "description": "True when acquisition/stream is running (not paused).",
+      "title": "Running",
+      "type": "boolean"
+    },
+    "gap_detected": {
+      "default": false,
+      "description": "True if dt exceeded max_integration_dt_s.",
+      "title": "Gap Detected",
+      "type": "boolean"
+    },
+    "system_status": {
+      "default": "disconnected",
+      "enum": [
+        "ok",
+        "warning",
+        "alarm",
+        "paused",
+        "disconnected",
+        "no_data"
+      ],
+      "title": "System Status",
+      "type": "string"
+    },
+    "sign_convention": {
+      "$ref": "#/$defs/SignConventionMeta"
+    },
+    "vehicle": {
+      "$ref": "#/$defs/VehicleTelemetry"
+    },
+    "harvesters": {
+      "$ref": "#/$defs/HarvestersGroup"
+    },
+    "storage": {
+      "$ref": "#/$defs/StorageGroup"
+    },
+    "mechanical": {
+      "$ref": "#/$defs/MechanicalGroup"
+    },
+    "totals": {
+      "$ref": "#/$defs/TotalsGroup"
+    },
+    "active_alarms": {
+      "items": {
+        "$ref": "#/$defs/AlarmEvent"
+      },
+      "title": "Active Alarms",
+      "type": "array"
+    }
+  },
+  "required": [
+    "seq",
+    "timestamp_ms",
+    "monotonic_s",
+    "data_source",
+    "data_origin",
+    "vehicle",
+    "harvesters",
+    "storage",
+    "mechanical"
+  ],
+  "title": "TelemetryFrame",
+  "type": "object"
+}

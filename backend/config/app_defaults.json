@@ -1,0 +1,33 @@
+{
+  "_comment": "All protection thresholds are editable placeholder values — NOT VALIDATED for any real hardware. Hardware performs actual electrical protection.",
+  "startup_source": "simulation",
+  "simulation_time_scale": 0.1,
+  "stream_tick_hz": 10,
+  "supercap_capacitance_f": 10.0,
+  "sample_rates_hz": {
+    "teng": 2000,
+    "suspension": 500,
+    "engine": 1000
+  },
+  "max_integration_dt_s": 0.5,
+  "sensor_loss_timeout_s": 2.0,
+  "serial": {
+    "port": "",
+    "baudrate": 115200
+  },
+  "thresholds_not_validated": {
+    "teng_raw_overvoltage_v": 120.0,
+    "teng_cond_overvoltage_v": 6.5,
+    "teng_cond_overcurrent_a": 0.05,
+    "suspension_cond_overvoltage_v": 28.0,
+    "suspension_cond_overcurrent_a": 1.8,
+    "engine_cond_overvoltage_v": 18.0,
+    "engine_cond_overcurrent_a": 1.0,
+    "supercap_overvoltage_v": 15.0,
+    "supercap_overcurrent_a": 2.0,
+    "battery_overvoltage_v": 14.8,
+    "battery_overcurrent_a": 2.5,
+    "battery_high_temp_c": 50.0,
+    "engine_high_temp_c": 105.0
+  }
+}
