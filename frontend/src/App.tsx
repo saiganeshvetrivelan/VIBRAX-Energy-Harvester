@@ -4,6 +4,7 @@ import {
   Bell,
   Download,
   FlaskConical,
+  Globe,
   Pause,
   Play,
   Plug,
@@ -16,7 +17,6 @@ import {
   AppStateResponse,
   DataSourceType,
   TelemetryFrame,
-  TelemetryWsMessage,
 } from "./types/telemetry";
 import { GENERATOR_COLORS } from "./utils/format";
 import { TopBar } from "./components/TopBar";
@@ -25,6 +25,19 @@ import { StorageCenter } from "./components/StorageCenter";
 import { KinematicsPanel } from "./components/KinematicsPanel";
 import { AlarmDrawer } from "./components/AlarmDrawer";
 import { SettingsModal } from "./components/SettingsModal";
+import type { BackendMode } from "./services/backend";
+import {
+  control,
+  downloadCsv,
+  getAlarms,
+  getSerialPorts,
+  getState,
+  resolveBackend,
+  saveSettings,
+  selectSource,
+  subscribeTelemetry,
+  uploadCsv,
+} from "./services/backend";
 
 export const App: React.FC = () => {
   const [frame, setFrame] = useState<TelemetryFrame | null>(null);
@@ -44,16 +57,14 @@ export const App: React.FC = () => {
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [resetConfirmOpen, setResetConfirmOpen] = useState(false);
   const [serialPorts, setSerialPorts] = useState<string[]>([]);
+  const [backendMode, setBackendMode] = useState<BackendMode | null>(null);
 
   const fetchState = useCallback(async () => {
     try {
-      const res = await fetch("/api/state");
-      if (res.ok) {
-        const data = (await res.json()) as AppStateResponse;
-        setAppState(data);
-        setRunning(data.running);
-        setLogRows(data.log_rows);
-      }
+      const data = await getState();
+      setAppState(data);
+      setRunning(data.running);
+      setLogRows(data.log_rows);
     } catch {
       // Backend may still be starting
     }
@@ -61,11 +72,8 @@ export const App: React.FC = () => {
 
   const fetchAlarms = useCallback(async () => {
     try {
-      const res = await fetch("/api/alarms");
-      if (res.ok) {
-        const data = await res.json();
-        setAlarmEvents(data.events ?? []);
-      }
+      const data = await getAlarms();
+      setAlarmEvents(data.events ?? []);
     } catch {
       // ignore
     }
@@ -73,86 +81,55 @@ export const App: React.FC = () => {
 
   const fetchSerialPorts = useCallback(async () => {
     try {
-      const res = await fetch("/api/serial/ports");
-      if (res.ok) {
-        const data = await res.json();
-        setSerialPorts(data.ports ?? []);
-      }
+      const data = await getSerialPorts();
+      setSerialPorts(data.ports ?? []);
     } catch {
       setSerialPorts([]);
     }
   }, []);
 
   useEffect(() => {
+    let alive = true;
+    resolveBackend().then((info) => {
+      if (alive) setBackendMode(info.mode);
+    });
     fetchState();
     fetchAlarms();
     fetchSerialPorts();
+    return () => {
+      alive = false;
+    };
   }, [fetchState, fetchAlarms, fetchSerialPorts]);
 
-  // WebSocket live telemetry loop with auto-reconnect
+  // Live telemetry stream: backend WebSocket when available, in-browser simulation otherwise
   useEffect(() => {
-    let closed = false;
-    let ws: WebSocket | null = null;
-    let retryTimer: number | null = null;
-
-    const connect = () => {
-      if (closed) return;
-      const proto = window.location.protocol === "https:" ? "wss" : "ws";
-      const wsUrl = `${proto}://${window.location.host}/ws/telemetry`;
-      ws = new WebSocket(wsUrl);
-
-      ws.onopen = () => {
-        setWsConnected(true);
-      };
-
-      ws.onmessage = (event) => {
-        try {
-          const msg = JSON.parse(event.data) as TelemetryWsMessage;
-          if (msg.type !== "telemetry") return;
-          const f = msg.frame;
-          setFrame(f);
-          setRunning(f.running);
-          setSessionPeaks(msg.session_peaks_v);
-          setLogRows(msg.log_rows);
-        } catch {
-          // ignore malformed frame
-        }
-      };
-
-      ws.onclose = () => {
-        setWsConnected(false);
-        if (!closed) {
-          retryTimer = window.setTimeout(connect, 1500);
-        }
-      };
-
-      ws.onerror = () => {
-        ws?.close();
-      };
-    };
-
-    connect();
-    return () => {
-      closed = true;
-      if (retryTimer !== null) window.clearTimeout(retryTimer);
-      ws?.close();
-    };
+    return subscribeTelemetry({
+      onMessage: (msg) => {
+        if (msg.type !== "telemetry") return;
+        const f = msg.frame;
+        setFrame(f);
+        setRunning(f.running);
+        setSessionPeaks(msg.session_peaks_v);
+        setLogRows(msg.log_rows);
+      },
+      onStatus: (connected) => setWsConnected(connected),
+    });
   }, []);
 
   const handleStart = async () => {
-    await fetch("/api/control/start", { method: "POST" });
+    await control("start");
     setRunning(true);
     fetchState();
   };
 
   const handlePause = async () => {
-    await fetch("/api/control/pause", { method: "POST" });
+    await control("pause");
     setRunning(false);
     fetchState();
   };
 
   const handleResetConfirm = async () => {
-    await fetch("/api/control/reset", { method: "POST" });
+    await control("reset");
     setSessionPeaks({ teng: 0, suspension: 0, engine: 0 });
     setAlarmEvents([]);
     setLogRows(0);
@@ -161,12 +138,7 @@ export const App: React.FC = () => {
   };
 
   const handleSaveSettings = async (payload: Record<string, unknown>) => {
-    const res = await fetch("/api/settings", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(payload),
-    });
-    if (!res.ok) throw new Error(await res.text());
+    await saveSettings(payload);
     await fetchState();
   };
 
@@ -174,30 +146,21 @@ export const App: React.FC = () => {
     sourceType: DataSourceType,
     options: { serial_port?: string; baudrate?: number; csv_path?: string }
   ) => {
-    const res = await fetch("/api/source/select", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ source_type: sourceType, ...options }),
-    });
-    if (!res.ok) {
-      const err = await res.json().catch(() => ({ detail: "Failed to switch source" }));
-      throw new Error(err.detail || "Failed to switch source");
-    }
+    await selectSource(sourceType, options);
     await fetchState();
   };
 
   const handleUploadCsv = async (file: File) => {
-    const content = await file.text();
-    const res = await fetch("/api/source/csv/upload", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ filename: file.name, content }),
-    });
-    if (!res.ok) {
-      const err = await res.json().catch(() => ({ detail: "CSV upload failed" }));
-      throw new Error(err.detail || "CSV upload failed");
-    }
+    await uploadCsv(file);
     await fetchState();
+  };
+
+  const handleExportCsv = async () => {
+    try {
+      await downloadCsv();
+    } catch (e) {
+      window.alert(e instanceof Error ? e.message : String(e));
+    }
   };
 
   const handleOpenAlarms = () => {
@@ -253,6 +216,12 @@ export const App: React.FC = () => {
             <ShieldAlert size={13} color="#64748b" />
             Monitor only — electrical protection is handled in hardware
           </span>
+          {backendMode === "embedded" && (
+            <span className="monitor-note">
+              <Globe size={13} color="#64748b" />
+              Hosted demo — in-browser simulation only (no backend or hardware link)
+            </span>
+          )}
         </div>
 
         <div className="toolbar">
@@ -279,9 +248,9 @@ export const App: React.FC = () => {
           >
             <Bell size={12} /> Alarms ({activeAlarms.length})
           </button>
-          <a className="btn" href="/api/export/csv" download="harvester_telemetry.csv">
+          <button className="btn" onClick={handleExportCsv}>
             <Download size={12} /> Export CSV ({logRows})
-          </a>
+          </button>
           <button className="btn" onClick={handleOpenSettings}>
             <Settings size={12} /> Settings
           </button>
@@ -337,6 +306,7 @@ export const App: React.FC = () => {
       <SettingsModal
         open={settingsOpen}
         onClose={() => setSettingsOpen(false)}
+        backendMode={backendMode}
         appState={appState}
         serialPorts={serialPorts}
         onRefreshPorts={fetchSerialPorts}

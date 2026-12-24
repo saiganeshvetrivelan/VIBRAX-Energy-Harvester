@@ -26,6 +26,14 @@ Each harvester feeds its own hardware protection, rectification, and power manag
 
 ---
 
+## Hosted Demo (GitHub Pages)
+
+The dashboard is published at <https://saiganeshvetrivelan.github.io/VIBRAX-Energy-Harvester/> by the workflow in [`.github/workflows/deploy-pages.yml`](.github/workflows/deploy-pages.yml).
+
+GitHub Pages only serves static files, so the hosted build cannot run the FastAPI backend or connect to serial hardware. When no backend is reachable, the frontend automatically falls back to an **in-browser port of the same clearly-labelled prototype simulation** (`data_source: "simulation"`, `data_origin: "simulated"`): live charts, gauges, controls, settings, alarms, and CSV export all work in the browser, while Serial Hardware and CSV Replay are disabled. When you run the dashboard locally with the backend (`npm run dev` + uvicorn), it automatically uses the real backend instead.
+
+---
+
 ## Connecting Real Sensors (Serial / ESP32 / Arduino)
 
 1. Flash [`firmware/esp32_harvester_node/esp32_harvester_node.ino`](firmware/esp32_harvester_node/esp32_harvester_node.ino) (or any DAQ emitting newline-delimited JSON per [`docs/DATA_SCHEMA.md`](docs/DATA_SCHEMA.md)).
@@ -62,3 +70,5 @@ $env:PYTHONPATH = "d:\project vib\backend"
 cd "d:\project vib\frontend"
 npm run build
 ```
+
+To build the static GitHub Pages bundle locally, set `VITE_BASE_PATH=/VIBRAX-Energy-Harvester/` before `npm run build`. Set `VITE_BACKEND_MODE=embedded` to force the in-browser demo or `VITE_BACKEND_MODE=server` to require the backend.

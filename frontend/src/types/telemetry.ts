@@ -162,6 +162,10 @@ export interface AppStateResponse {
     csv_file?: string;
     progress?: string;
     error?: string | null;
+    time_scale?: number;
+    scenario?: string;
+    simulated?: boolean;
+    note?: string;
   };
   capacitance_f: number;
   sample_rates_hz: { teng: number; suspension: number; engine: number };
@@ -171,4 +175,12 @@ export interface AppStateResponse {
   log_rows: number;
   session_peaks_v: Record<string, number | null>;
   alarm_count: number;
+  latest_frame?: TelemetryFrame | null;
+  honesty?: {
+    monitor_only: boolean;
+    protection_in_hardware: boolean;
+    thresholds_validated: boolean;
+    simulation_present: boolean;
+    simulation_active: boolean;
+  };
 }

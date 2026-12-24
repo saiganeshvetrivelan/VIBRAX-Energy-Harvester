@@ -1,10 +1,12 @@
 import React, { useEffect, useState } from "react";
 import { X, Save, RefreshCw } from "lucide-react";
 import { AppStateResponse, DataSourceType, ThresholdConfig } from "../types/telemetry";
+import type { BackendMode } from "../services/backend";
 
 interface SettingsModalProps {
   open: boolean;
   onClose: () => void;
+  backendMode: BackendMode | null;
   appState: AppStateResponse | null;
   serialPorts: string[];
   onRefreshPorts: () => void;
@@ -35,6 +37,7 @@ const THRESHOLD_LABELS: Array<{ key: keyof ThresholdConfig; label: string; unit:
 export const SettingsModal: React.FC<SettingsModalProps> = ({
   open,
   onClose,
+  backendMode,
   appState,
   serialPorts,
   onRefreshPorts,
@@ -42,6 +45,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
   onSwitchSource,
   onUploadCsv,
 }) => {
+  const embedded = backendMode === "embedded";
   const [capacitance, setCapacitance] = useState("10");
   const [tengFs, setTengFs] = useState("2000");
   const [suspFs, setSuspFs] = useState("500");
@@ -112,6 +116,10 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
   const handleApplySource = async () => {
     setErrMsg(null);
     setStatusMsg(null);
+    if (embedded && sourceChoice !== "simulation") {
+      setErrMsg("Only the built-in simulation is available in the hosted demo.");
+      return;
+    }
     try {
       await onSwitchSource(sourceChoice, {
         serial_port: serialPort,
@@ -148,12 +156,20 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                   onChange={(e) => setSourceChoice(e.target.value as DataSourceType)}
                 >
                   <option value="simulation">Built-in Simulation (Prototype Demo)</option>
-                  <option value="serial">Serial Hardware (NDJSON via pyserial)</option>
-                  <option value="csv_replay">CSV Replay (measured CSV recording)</option>
+                  <option value="serial" disabled={embedded}>
+                    Serial Hardware (NDJSON via pyserial)
+                  </option>
+                  <option value="csv_replay" disabled={embedded}>
+                    CSV Replay (measured CSV recording)
+                  </option>
                 </select>
               </div>
               <div className="field" style={{ justifyContent: "flex-end" }}>
-                <button className="btn active" onClick={handleApplySource}>
+                <button
+                  className="btn active"
+                  onClick={handleApplySource}
+                  disabled={embedded && sourceChoice !== "simulation"}
+                >
                   {sourceChoice === "serial"
                     ? serialPort
                       ? "Connect Serial Port"
@@ -164,6 +180,14 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                 </button>
               </div>
             </div>
+
+            {embedded && (
+              <div className="section-note" style={{ marginTop: 8 }}>
+                Hosted GitHub Pages demo: the prototype simulation runs entirely in your browser,
+                so the dashboard, controls, settings, alarms, and CSV export work without a server.
+                Serial Hardware and CSV Replay require running the local FastAPI backend.
+              </div>
+            )}
 
             {sourceChoice === "simulation" && (
               <div className="section-note" style={{ marginTop: 8 }}>
@@ -206,6 +230,12 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
             <div className="panel-title" style={{ marginBottom: 8 }}>
               Serial Port (Microcontroller / DAQ)
             </div>
+            {embedded && (
+              <div className="section-note" style={{ marginBottom: 8 }}>
+                Serial hardware is unavailable in the hosted demo. Run the local backend to connect
+                a DAQ.
+              </div>
+            )}
             <div className="field-grid">
               <div className="field">
                 <label>COM / TTY Port</label>
@@ -215,6 +245,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                     value={serialPort}
                     placeholder="e.g. COM3 or /dev/ttyUSB0"
                     list="serial-port-options"
+                    disabled={embedded}
                     onChange={(e) => setSerialPort(e.target.value)}
                   />
                   <datalist id="serial-port-options">
@@ -222,14 +253,23 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                       <option key={p} value={p} />
                     ))}
                   </datalist>
-                  <button className="btn" onClick={onRefreshPorts} title="Refresh serial ports">
+                  <button
+                    className="btn"
+                    onClick={onRefreshPorts}
+                    title="Refresh serial ports"
+                    disabled={embedded}
+                  >
                     <RefreshCw size={12} />
                   </button>
                 </div>
               </div>
               <div className="field">
                 <label>Baudrate</label>
-                <select value={baudrate} onChange={(e) => setBaudrate(e.target.value)}>
+                <select
+                  value={baudrate}
+                  disabled={embedded}
+                  onChange={(e) => setBaudrate(e.target.value)}
+                >
                   <option value="9600">9600</option>
                   <option value="57600">57600</option>
                   <option value="115200">115200</option>
